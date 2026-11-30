@@ -21,7 +21,7 @@ Welcome! Bozzetto is an open-source project and we genuinely appreciate contribu
 
 Bozzetto on `47749`/`47750` is the only daemon surface; it serves Clef/Composer
 through the `composer_*` tools and the `/work` browser page. Embedded
-production FSI hosting is retired by the [architecture](docs/architecture.md),
+production FSI hosting is retired by the [architecture](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/architecture),
 and no separate F# REPL service is part of the workflow. Changes to Bozzetto's
 own F# code are validated with `dotnet build` and the unfiltered test suite.
 Follow [the implementation skill](tools/skills/bozzetto/SKILL.md) and retain the
@@ -60,13 +60,7 @@ Now `boz` on your PATH is your locally-built version.
 
 ### Run It
 
-```bash
-# Point Bozzetto at any F# project
-boz
-
-# Use an editor integration, MCP client, or the Work browser page
-# Work: http://localhost:47749/work
-```
+Start the shared daemon from its dedicated workspace using the [startup steps](README.md#2-start-the-shared-daemon). Open the explicit Clef `.fidproj` through the Work page or `composer_open_project`.
 
 ## Project Structure
 
@@ -75,10 +69,9 @@ src/Bozzetto.Core/       — Shared engine, session, testing, persistence, and p
 src/Bozzetto/            — CLI tool, daemon, MCP server, plus retained deprecated TUI source
 src/Bozzetto.Tests/      — Expecto test project (thousands of tests; the README badge is auto-derived)
 src/bozzetto-vscode/     — VS Code extension (F# via Fable → JavaScript)
-docs/              — GitHub Pages documentation site
 ```
 
-The separate upstream Neovim plugin, [sagefs.nvim](https://github.com/WillEhrendreich/sagefs.nvim), is not part of this repository; it is a client of the inherited F# session contracts, whose embedded production hosting the [architecture](docs/architecture.md) retires in this checkout.
+The [Forgejo wiki](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/README) holds the current product documentation. The upstream [sagefs.nvim](https://github.com/WillEhrendreich/sagefs.nvim) client targets inherited F# session contracts. The [architecture](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/architecture) describes that retired hosting boundary.
 
 The disconnected Raylib product frontend, the Visual Studio extension, the
 SageTUI proof of concept, the demo recorder and the samples have been removed.
@@ -118,10 +111,9 @@ export BOZZETTO_COMPOSER_FIXTURE=/absolute/path/to/IncrementalScalarRegions.fidp
 dotnet fsi ci-pipeline.fsx -- ci composer
 ```
 
-Build commands and the parallel test stage take their matching work leases;
-deferral or refusal stops the work. The current lease endpoint has no renewal
-operation, so work ends before expiry and an overlong tier is reported as
-incomplete.
+Build commands and the parallel test stage take their matching work leases.
+The lease runner renews each grant while the command runs and releases it on
+settlement. Follow the queue and refusal handling in [Operations](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/operations#leases-admission-heartbeat-and-queues).
 
 ## Debugging Bozzetto
 
@@ -141,7 +133,7 @@ Bozzetto's daemon accounts for the machine memory that every contributor and age
 
 ### Step-by-Step: Your First Debugging Session
 
-**1. Connect to the shared daemon.** If none is running, start the reviewed installed `boz` from its dedicated external workspace as [AGENTS.md](AGENTS.md) shows, with the daemon lifecycle rules. Never stop or restart a daemon that other people or agents may be on. Bozzetto exposes an MCP server at `http://localhost:47749/sse`. If you're using VS Code with the Bozzetto extension, it auto-connects. For other editors, see the [README](README.md) for setup.
+**1. Connect to the shared daemon.** Start the reviewed installed `boz` from its dedicated workspace if the readiness check finds no daemon. Follow the lifecycle rules in [AGENTS.md](AGENTS.md). The MCP endpoint uses Streamable HTTP at `http://127.0.0.1:47749/`. See the [README](README.md#3-connect) for client setup.
 
 **2. Write the test first.** Add the failing case to the right module under `src/Bozzetto.Tests/` (Expecto.Flip, message first), then make it pass in the `.fs` file.
 
@@ -159,7 +151,7 @@ A filtered run (`--filter`, `--filter-test-list`, `--filter-test-case`) is fine 
 
 **5. Read the TRUST line.** Every tier prints one `TRUST tier=… registered=N ran=N … verdict=…` line. `Trusted` is the only accepted verdict; `NarrowedRun` means a filter was on, and `NothingRan` or `CountMismatch` exit 3. Exit code 0 only means that nothing which ran failed.
 
-The inherited F# session steps that used to live here — creating a session for `src/Bozzetto.Tests/Bozzetto.Tests.fsproj`, `#load`-based hot reload, and running `Expecto.Tests.runTestsWithCLIArgs` inside the session — describe retained host code that is not a product surface. This checkout refuses to create, resume or rebuild an inherited F# session at the retired provider boundary ([architecture](docs/architecture.md)).
+The shared daemon refuses creation, resumption and rebuild of inherited F# sessions. Use the leased CLI workflow above for Bozzetto's own tests. [Architecture](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/architecture)
 
 ### Debugging with Breakpoints
 
@@ -355,7 +347,7 @@ Bozzetto is **daemon-first** — one long-running server, many clients:
 
 Key architectural concepts:
 - **Thin clients** — editors and MCP clients use the same session-scoped daemon contracts
-- **Browser UI** — the Partas.Solid `/work` and `/dashboard` pages on 47749 share the `/ui/bridge` WebSocket
+- **Browser UI** — the Ranvier `/work` and `/dashboard` pages on 47749 share the `/ui/bridge` WebSocket
 - **Worker isolation** — Bozzetto supervises an isolated Composer compiler worker for native build and accepted-artifact execution
 - **Pushed observations** — the browser receives owner-published updates through its shared bridge
 - **Commands** — browser commands use that bridge; the compiler HTTP API exposes POST operations

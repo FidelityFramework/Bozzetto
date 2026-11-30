@@ -50,14 +50,16 @@ let private registeredToolNames : Set<string> =
   |> Set.ofArray
 
 /// Live agent-facing surfaces: what a running agent is actually told.
+/// The Forgejo wiki is published independently of the checkout.
 let private liveSurfaces : (string * string) list =
   [ "src/Bozzetto/Mcp.fs", File.ReadAllText(Path.Combine(repoRoot, "src", "Bozzetto", "Mcp.fs"))
     "src/Bozzetto/McpTools.fs", File.ReadAllText(Path.Combine(repoRoot, "src", "Bozzetto", "McpTools.fs"))
     "src/Bozzetto/ComposerTools.fs", File.ReadAllText(Path.Combine(repoRoot, "src", "Bozzetto", "ComposerTools.fs"))
     "src/Bozzetto/AgentGuidance.fs", File.ReadAllText(Path.Combine(repoRoot, "src", "Bozzetto", "AgentGuidance.fs"))
     "tools/skills/bozzetto/SKILL.md", File.ReadAllText(Path.Combine(repoRoot, "tools", "skills", "bozzetto", "SKILL.md"))
-    "docs/agents.md", File.ReadAllText(Path.Combine(repoRoot, "docs", "agents.md"))
-    "docs/mcp-tools.md", File.ReadAllText(Path.Combine(repoRoot, "docs", "mcp-tools.md")) ]
+    "AGENTS.md", File.ReadAllText(Path.Combine(repoRoot, "AGENTS.md"))
+    "README.md", File.ReadAllText(Path.Combine(repoRoot, "README.md"))
+    "CONTRIBUTING.md", File.ReadAllText(Path.Combine(repoRoot, "CONTRIBUTING.md")) ]
 
 /// Strip `//` and `(* *)` comments so an internal note that mentions a retired
 /// name does not masquerade as agent-facing guidance. String literals are kept

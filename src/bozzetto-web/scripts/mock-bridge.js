@@ -1,6 +1,6 @@
 // Vite plugin for `npm run dev:mock` and `npm run preview:mock`: answers
 // WebSocket upgrades on /ui/bridge with the canned mock bridge (src/Mock,
-// compiled by Fable to output-mock/ by `npm run fable:mock`). In preview it
+// compiled to output-mock/ by `npm run compile:mock`). In preview it
 // serves the built single-file page, the same bytes the weld embeds. Vite's
 // own HMR socket is untouched. It also serves the tab icons from icons/, as
 // the daemon serves them beside the page.
@@ -14,7 +14,10 @@ const icons = {
 };
 
 async function attach(server) {
-  const { connect } = await import('../output-mock/Bridge.js');
+  // Resolve the generated bridge when mock mode starts so the production
+  // configuration can load before any mock has been compiled.
+  const mockBridgeUrl = new URL('../output-mock/Bridge.js', import.meta.url);
+  const { connect } = await import(mockBridgeUrl.href);
   server.middlewares.use((request, response, next) => {
     const icon = icons[(request.url ?? '').split('?')[0]];
     if (!icon) return next();

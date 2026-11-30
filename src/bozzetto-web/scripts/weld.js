@@ -4,7 +4,7 @@
 //
 // Same step as WrenHello's scripts/weld.js (there the literal lands in a Clef
 // binary's .rodata). Pipeline:
-//   dotnet fable  ->  vite build (vite-plugin-singlefile)  ->  verify  ->  this
+//   Fickl  ->  vite build (vite-plugin-singlefile)  ->  verify  ->  this
 //
 // Output path and module name are parameters, because the backend wiring is
 // decided inside Bozzetto, not here. Default: dist/EmbeddedAssets.fs only.

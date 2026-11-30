@@ -47,13 +47,13 @@ Composer must revalidate an artifact before execution, regardless of its reporte
 ### Fidelity.PSG, Fidelity.FSharp.Incremental and Ranvier
 
 - **Fidelity.PSG** provides the compiler's semantic data and the identifiers attached to it. Bozzetto displays this data with its source, target and revision identifiers without adding conclusions the compiler did not provide.
-- Bozzetto and the Clef/CCS/Baker/Composer pipeline use **Fidelity.FSharp.Incremental** to track dependencies and explicitly trigger work, including self-hosting work. Bozzetto has no invalidation mechanism of its own, and the data the daemon sends to the browser is derived with this library ([adoption contract](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/Bozzetto_Incremental_Foundation_Adoption)).
+- **Fidelity.FSharp.Incremental** defines the foundation for declared dependencies and explicitly triggered work. The [adoption contract](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/Bozzetto_Incremental_Foundation_Adoption) sets Bozzetto's requirements. [Operations](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/operations#operational-authorities-and-delivery-boundaries) records current implementation evidence.
 - Bozzetto follows **Ranvier**'s update design: data owners publish immutable values, views that depend on those values update, and effects deliver the results. These steps take place within a single mutation domain ([reactive push](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/reactive-push)). Bozzetto uses Ranvier as a design reference without depending on its code.
 
 ### Client connections
 
-- **MCP** (Streamable HTTP on port 47749): the `composer_*` tools, the lease tools, the cohort and agent-work tools, and the `composer://sessions` resource. MCP uses JSON-RPC as its standard requires and is Bozzetto's only external protocol with JSON on the wire.
-- **The browser** serves `/dashboard` and `/work` on port 47749 from a single [Partas.Solid](https://github.com/shayanhabibi/Partas.Solid) bundle in [`src/bozzetto-web/`](src/bozzetto-web/README.md), connected to the daemon through one WebSocket bridge. When a data owner publishes an update, the daemon sends it to the browser with a stamp and the age of the underlying data, and the page keeps the newest update. Both ends of the bridge use shared data types. The bridge still encodes messages as text. It needs to use BAREWire and typed contracts, as specified for direct communication between the daemon, worker, browser and agents. Apart from MCP, JSON is used only for Fidelity.Data exports and by the separate diagnostic sink process.
+- **MCP** (Streamable HTTP on port 47749) exposes `composer_*`, lease, cohort and agent-work tools, plus the `composer://sessions` resource, through the standard JSON-RPC adapter.
+- **The browser** serves `/dashboard` and `/work` on port 47749 from the same Ranvier bundle in [`src/bozzetto-web/`](src/bozzetto-web/README.md). The checkout builds that bundle with a pinned [Fickl](https://github.com/shayanhabibi/fickl) tool. The shared WebSocket bridge pushes typed binary observations. Use the displayed observation age to judge how current a peer's data is. [Deployment evidence](https://forge.spkez.dev/FidelityFramework/Bozzetto/issues/40#issuecomment-11597)
 - **The control listener** (port 47750): daemon identity and shutdown for `boz status` and `boz stop`. It is a separate listener so that it answers even when the MCP listener has failed.
 
 Callers must hold and renew a lease while building or testing Clef and Composer code. These leases appear on the Work page beside the compiler worker.
@@ -100,13 +100,15 @@ curl --fail --max-time 3 http://127.0.0.1:47749/health
 
 | Interface | Address |
 |---|---|
-| Dashboard: health, machine resources, agents at work | `http://127.0.0.1:47749/dashboard` |
-| Work: compiler worker, sessions and leases, plus Activity and Run output from all callers through the [operations journal](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/composer-workflow#operations-journal) (`src/bozzetto-web/src/Frontend/App.fs`, `OutputPane`) | `http://127.0.0.1:47749/work` |
+| Dashboard shows controller health, sampled resources and reported agent activity. | `http://127.0.0.1:47749/dashboard` |
+| Work shows compiler sessions, build and test leases, and recent operations. Configured LAN peers publish read-only work observations. | `http://127.0.0.1:47749/work` |
 | Streamable HTTP MCP | `http://127.0.0.1:47749/` |
 | Composer session resource | `composer://sessions` through MCP |
 | Control listener | `http://127.0.0.1:47750/api/daemon-info` |
 
 A connected agent can use `composer_list_sessions` and `composer_open_project`, as described in [agents](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/agents) and the [MCP reference](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/mcp-tools).
+
+Agent activity comes from client reports. The caller's run receipt records the outcome, and Bozzetto's lease and operations journal record build and test execution. An empty board can mean nobody has reported activity. The local Work view can stop an eligible local leased operation. LAN Stop has a separate authorization path tracked in [#71](https://forge.spkez.dev/FidelityFramework/Bozzetto/issues/71). See [Operations](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/operations#work-view-and-recent-history) and the [local Stop check](https://forge.spkez.dev/FidelityFramework/Bozzetto/issues/40#issuecomment-11599).
 
 ### 4. Open, reserve, build and run
 
@@ -134,10 +136,9 @@ The lease client waits in line, renews the lease while the command runs and rele
 | `src/Bozzetto.Composer/` | The Composer worker process. |
 | `src/Bozzetto.Composer.Protocol/` | The typed binary daemon and worker contract. |
 | `src/Bozzetto.Diagnostics/` | The separate diagnostic sink process. |
-| `src/bozzetto-web/` | The Partas.Solid browser application and the shared data types used by its bridge. |
+| `src/bozzetto-web/` | The Ranvier browser application and the shared data types used by its bridge. |
 | `src/bozzetto-vscode/` | The VS Code extension. |
 | `src/Bozzetto.Tests/`, `src/Bozzetto.Composer.Tests/` | Expecto suites. |
-| `docs/` | `agents.md` and `mcp-tools.md`, kept because `RetiredToolNameTests` reads them. The documentation itself is on the [Bozzetto wiki](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki), starting at the [documentation index](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/README). |
 | `tools/` | Build contracts, the pipeline's tier plan and lease client, the quality matrix, the agent skill and agent hooks. |
 
 Start with the [documentation index](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/README) for Bozzetto's scope, its use of PSG, Fidelity.FSharp.Incremental and Ranvier, and the status of implemented and planned features. Dated checkpoints and audit records are kept separately from the current documentation.

@@ -1,9 +1,13 @@
 # bozzetto-web
 
-Bozzetto's browser UI: separate operations dashboard and Work pages. It is an
-F# (Ranvier) single-page app compiled by Fable, bundled by Vite into one
-self-contained HTML page, and welded into the daemon, which serves it and
-talks to it over one WebSocket.
+Bozzetto's browser UI has separate Dashboard and Work pages. Vite bundles the
+Ranvier app's JavaScript into one self-contained HTML page. The daemon serves
+the embedded bundle and pushes observations over one WebSocket.
+
+[Fickl](https://github.com/shayanhabibi/fickl) compiles the browser bundle to
+JavaScript. The [frontend milestone](https://forge.spkez.dev/FidelityFramework/Bozzetto/milestone/27)
+tracks the browser contract. [#73](https://forge.spkez.dev/FidelityFramework/Bozzetto/issues/73)
+tracks qualification of the Ranvier.D5 swarm view.
 
 The MCP listener (normally port 47749) serves two route-selected views from
 one bundle, with shared styling, navigation, bridge protocol and security:
@@ -38,7 +42,7 @@ native Clef backend compiled by Composer.
 ```
 ┌────────────────────────────────────────────────────────────┐
 │ Frontend (this directory)  │  Backend (Bozzetto daemon)    │
-│ Ranvier.View → Fable → JS  │  .NET today: ComposerSupervisor│
+│ Ranvier.View → Fickl → JS  │  .NET today: ComposerSupervisor│
 │ → Vite, DaisyUI            │  health, leases               │
 │ Ranvier signals = model    │  = the update function        │
 ├────────────────────────────────────────────────────────────┤
@@ -141,9 +145,10 @@ Future views use the same semantic classes (`bg-base-200`, `text-accent`,
 color family in a component. Bundle verification covers every frontend
 `.fs` file as well as the shell and stylesheet to keep that rule enforceable.
 
-After a theme or component edit, run `../scripts/work-lease run full_build
-npm run build:daemon` from this directory to compile, verify and regenerate
-the daemon's [`WebAssets.fs`](../Bozzetto/WebAssets.fs). Rebuild Bozzetto
+After a theme or component edit, run
+`dotnet fsi ../../tools/build/lease.fsx full_build npm run build:daemon` from
+this directory to regenerate the daemon's verified
+[`WebAssets.fs`](../Bozzetto/WebAssets.fs). Rebuild Bozzetto
 under its build lease to include that generated page. Do not edit the
 generated file. The bundle check validates both themes' logo properties
 and the generated first-paint colors against `theme.js`, and rejects copied
@@ -248,7 +253,7 @@ publishes expiry without a periodic scan. This relay introduces no second
 admission or invalidation engine. Broader shared-foundation adoption remains
 separate work; this does not claim a completed monitoring graph.
 
-`work-lease run` labels its lease with `BOZZETTO_AGENT` (default `caller`) and
+The lease runner labels its lease with `BOZZETTO_AGENT` and
 `BOZZETTO_PROJECT` (default current directory). These are caller-reported
 context, not authenticated identity, evidence of test success, or a persistent
 project registry. Composer's MCP authority remains connection/session-bound.
@@ -260,38 +265,38 @@ Composer sessions. Their result/evidence ingestion is still outstanding.
 Prerequisites: the .NET 10 SDK (repository `global.json`) and Node.js 20.19+.
 
 ```bash
-cd bozzetto-web
-dotnet tool restore    # Fable 5.17.2, pinned here only
+cd src/bozzetto-web
+dotnet tool restore
 npm install
 ```
 
-In this repository, run every Fable or Vite build under a work lease, for
-example `../scripts/work-lease run full_build npm run build`. Exit 75 means
-deferred: stop and inspect the admission reason and owned queued request. Do
-not poll, bypass FIFO or leave repeated fresh-holder requests behind. The
-current native API has no queued-request withdrawal operation.
+Run browser compilation and Vite builds under the project's work lease. From
+this directory, use `dotnet fsi ../../tools/build/lease.fsx full_build npm run build`.
+Follow the reported reason if admission waits or refuses.
+[Lease operation](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki/operations#leases-admission-heartbeat-and-queues)
 
 | Command | What it does |
 |---|---|
-| `npm run fable` | Fable: `src/Frontend` → `output/*.fs.js` |
-| `npm run fable:watch` | Fable in watch mode, for use alongside `npm run dev` |
-| `npm run dev:mock` | Fable-compiles the mock, then Vite with an in-process mock `/ui/bridge` |
+| `npm run compile` | Compile `src/Frontend` to `output/*.fs.js` with the local Fickl tool |
+| `npm run compile:watch` | Compile in watch mode alongside `npm run dev` |
+| `npm run compile:mock` | Compile the mock bridge to `output-mock/` |
+| `npm run dev:mock` | Compile the mock, then run Vite with an in-process mock `/ui/bridge` |
 | `npm run dev` | Vite, proxying `/ui/bridge` to `$BOZZETTO_DAEMON` (default `http://127.0.0.1:47759`) |
 | `npm run preview:mock` | Serves the **built** `dist/index.html` with the mock bridge |
 | `npm test` | Codec round trip under node, for every Command and Event case plus malformed frames, and the local short-date format (#14) |
 | `npm run test:pages` | Chromium mock checks: in-place Health changes on Dashboard and Retrieval changes on both routes, including a distinct quarantined branch, with no browser requests or reloads during the transitions. Also checks agent rows and usage, route separation, information dialogs, navigation, and 900/480 px layouts. |
-| `npm run build` | Fable → `vite build` → verify → weld |
+| `npm run build` | Compile to JavaScript, bundle with Vite, verify, then embed the bundle |
 | `npm run build:daemon` | The same verified build, welded into `../Bozzetto/WebAssets.fs` for the daemon |
 
-The page checks need `npm run build` and `npm run fable:mock` first (under a
-`full_build` lease), then `../scripts/work-lease run test_suite_run npm run
-test:pages`. They use the installed `chromium` (`CHROMIUM` can override the
+Under a `full_build` lease, run `npm run build` and `npm run compile:mock`
+first. Then run `dotnet fsi ../../tools/build/lease.fsx test_suite_run npm run test:pages`.
+The page checks use the installed `chromium` (`CHROMIUM` can override the
 executable), own a preview server and browser for at most 45 seconds, and
 leave screenshots/logs under `${XDG_CACHE_HOME:-$HOME/.cache}/bozzetto/page-checks/`.
 They never start or replace a Bozzetto daemon. This is a browser check, not an
 Expecto TRUST verdict.
 
-**Against the mock.** Run `npm run fable && npm run dev:mock` and open the
+**Against the mock.** Run `npm run compile && npm run dev:mock` and open the
 printed URL. Any absolute `*.fidproj` path opens. A path containing `broken`
 builds into a compiler refusal, and `"--fail"` among the run arguments exits
 with code 3. Reservations can be used once. A build holds a `full_build` lease
@@ -345,9 +350,9 @@ is.
 repository root's files for this subtree. The root pins Fable.Core 4.5.0 for
 `bozzetto-vscode` (Fable 4.29), and Ranvier 0.2.0 and Ranvier.View 0.1.50 need
 Fable.Core 5.3.0 or later, which would otherwise raise NU1605. The subtree keeps
-central package management, net10.0, warnings as errors (Fable honours them)
-and committed `packages.lock.json` files. The Fable CLI is pinned to 5.17.2 in
-`.config/dotnet-tools.json`; it type-checks against each project's own
+central package management, net10.0, warnings as errors and committed
+`packages.lock.json` files. The browser's `.config/dotnet-tools.json` pins Fickl
+0.13.0. The compiler type-checks against each project's own
 FSharp.Core, so every project here references the one FSharp.Core pinned in
 `Directory.Packages.props`. Ranvier, Ranvier.Dom, Ranvier.View and
 Ranvier.View.Dom come from NuGet, not from local checkouts.

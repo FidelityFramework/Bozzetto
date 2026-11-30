@@ -260,7 +260,7 @@ logs and trust ledgers that validation records cite before deleting artifacts.
 - **Target:** `net10.0`; `global.json` selects the stable .NET 10 SDK.
   Solution format is `.slnx`.
 - **Daemon HTTP:** ASP.NET Core minimal APIs.
-- **Browser UI:** Partas.Solid in `src/bozzetto-web/`, served at `/work` and
+- **Browser UI:** Ranvier in `src/bozzetto-web/`, served at `/work` and
   `/dashboard` over `/ui/bridge`. `src/bozzetto-web/theme.js` is the only colour
   and font source. Change reusable treatments in
   `src/bozzetto-web/src/Frontend/styles.css`, then rebuild, verify and weld the
@@ -335,13 +335,12 @@ Composer is a **differential compiler**: it recompiles what a change affects.
 | `src/Bozzetto.Composer/` | Composer worker process |
 | `src/Bozzetto.Composer.Protocol/` | Typed binary daemon and worker contract |
 | `src/Bozzetto.Tests/`, `src/Bozzetto.Composer.Tests/` | Expecto suites |
-| `src/bozzetto-web/` | Partas.Solid browser UI |
+| `src/bozzetto-web/` | Ranvier browser UI |
 | `src/bozzetto-vscode/` | VS Code extension (Fable) |
 | `src/Bozzetto.Diagnostics/` | The separate diagnostic sink process |
 | `src/Bozzetto.Simulation/` | Deterministic simulations the suites drive |
 | `tools/build/` | Contract props, the pipeline's tier plan and its lease client (`lease.fsx`) |
 | `tools/quality/`, `tools/skills/`, `tools/agent-hooks/` | The definition-of-done matrix, the agent skill, agent hooks |
-| `docs/` | `agents.md` and `mcp-tools.md`, read by `RetiredToolNameTests`; design records are on the [Bozzetto wiki](https://forge.spkez.dev/FidelityFramework/Bozzetto/wiki) |
 
 The disconnected `Bozzetto.Gui` Raylib frontend, the Visual Studio extension,
 the SageTUI proof of concept, the demo recorder and the samples have been

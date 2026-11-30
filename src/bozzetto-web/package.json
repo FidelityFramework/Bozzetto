@@ -3,20 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "fable": "dotnet fable src/Frontend --noCache -o output -e .fs.js",
-    "fable:watch": "dotnet fable watch src/Frontend -o output -e .fs.js",
-    "fable:mock": "dotnet fable src/Mock --noCache -o output-mock",
-    "fable:test": "dotnet fable tests --noCache -o output-test",
+    "compile": "dotnet tool run fickl src/Frontend --noCache -o output -e .fs.js",
+    "compile:watch": "dotnet tool run fickl watch src/Frontend -o output -e .fs.js",
+    "compile:mock": "dotnet tool run fickl src/Mock --noCache -o output-mock",
+    "compile:test": "dotnet tool run fickl tests --noCache -o output-test",
     "bundle": "vite build",
     "verify": "node scripts/verify-bundle.js",
     "weld": "node scripts/weld.js",
-    "build": "npm run fable && npm run bundle && npm run verify && npm run weld",
+    "build": "npm run compile && npm run bundle && npm run verify && npm run weld",
     "build:daemon": "npm run build && node scripts/weld.js --out ../Bozzetto/WebAssets.fs --module Bozzetto.Server.WebAssets",
-    "test": "npm run fable:test && node output-test/RoundTrip.js",
+    "test": "npm run compile:test && node output-test/RoundTrip.js",
     "test:pages": "node scripts/check-pages.js",
     "dev": "vite",
-    "dev:mock": "npm run fable:mock && vite --mode mock",
-    "preview:mock": "npm run fable:mock && vite preview --mode mock"
+    "dev:mock": "npm run compile:mock && vite --mode mock",
+    "preview:mock": "npm run compile:mock && vite preview --mode mock"
   },
   "dependencies": {
     "daisyui": "^4.12.24"
